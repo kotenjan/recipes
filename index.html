@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#101216">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Recepty">
+<title>Recepty</title>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/apple-touch-icon.png">
+<style>
+/* Stejné barvy jako kalendář a úkoly */
+:root { --bg:#101216; --fg:#f2f3f5; --dim:#989da8; --line:#262a32; --field:#1b1f26; --red:#ff7a70; --on:#f6bf26; }
+* { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+[hidden] { display:none !important; }
+body { height:100dvh; max-width:720px; margin:0 auto; display:flex; flex-direction:column; padding-top:env(safe-area-inset-top); background:var(--bg); color:var(--fg); font:16px/1.4 system-ui,sans-serif; }
+button, textarea { font:inherit; color:inherit; }
+button { border:0; background:none; cursor:pointer; text-align:inherit; }
+:focus-visible { outline:2px solid #5aa9ff; outline-offset:2px; }
+header { flex:none; padding:14px 20px 10px; }
+h1 { font-size:24px; line-height:1.2; }
+header p, .none, small { color:var(--dim); }
+small { font-size:14px; }
+#chips { flex:none; display:flex; gap:8px; padding:4px 12px 12px; overflow-x:auto; scrollbar-width:none; border-bottom:1px solid var(--line); }
+#chips button { flex:none; padding:9px 14px; border-radius:20px; background:var(--field); font-size:15px; font-weight:600; }
+#chips [aria-pressed=true] { background:var(--fg); color:var(--bg); }
+#chips span { margin-left:7px; opacity:.65; font-weight:400; }
+
+main { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:4px 20px 20px; }
+h2 { display:flex; align-items:center; margin:18px 0 2px; font-size:18px; }
+h2 button, .plain { margin-left:auto; padding:8px 0 8px 12px; color:var(--dim); font-size:14px; font-weight:400; }
+.row { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line); }
+.card { position:relative; padding:14px 0 6px; }
+.dish { display:block; width:100%; padding:0; }
+.dish .photo { max-width:none; aspect-ratio:3/2; margin-bottom:10px; }
+.dish small { display:block; padding-right:116px; line-height:38px; }
+.dish b { display:block; font-size:18px; font-weight:600; line-height:1.3; overflow-wrap:anywhere; }
+.card .count { position:absolute; right:0; bottom:6px; }
+.count { flex:none; display:flex; align-items:center; }
+.count button { width:38px; height:38px; border-radius:50%; background:var(--field); font-size:22px; line-height:1; text-align:center; }
+.count b { width:24px; text-align:center; }
+.count.on b { color:var(--on); }
+.none { padding:18px 0; }
+
+.item { flex:1; display:flex; align-items:baseline; gap:12px; min-width:0; padding:12px 0; }
+.item::before { content:""; align-self:center; flex:none; width:24px; height:24px; border:2.5px solid var(--dim); border-radius:50%; }
+.item b { flex:1; min-width:0; font-weight:600; }
+.item span { color:var(--dim); font-size:15px; }
+.item[aria-checked=true]::before { border-color:#33b679; background:#33b679; }
+.item[aria-checked=true] b { color:var(--dim); font-weight:400; text-decoration:line-through; }
+.big { display:block; width:100%; margin:16px 0 4px; padding:14px; border-radius:24px; background:var(--fg); color:var(--bg); font-weight:600; text-align:center; }
+.big:disabled { opacity:.35; cursor:default; }
+.links { display:flex; flex-wrap:wrap; column-gap:20px; }
+.links a { flex-basis:100%; }
+.links > * { margin:0; padding:10px 0; color:var(--dim); font-size:15px; }
+
+.back { padding:12px 16px 12px 0; color:var(--dim); font-weight:600; }
+.photo { display:block; width:100%; max-width:480px; aspect-ratio:4/3; object-fit:cover; border-radius:16px; background:var(--field); }
+.head { display:flex; align-items:center; gap:12px; margin:14px 0 4px; }
+.head > div:first-child { flex:1; min-width:0; }
+.head h2 { margin:0 0 2px; font-size:22px; line-height:1.2; }
+.need { list-style:none; padding:0; }
+.need li { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--line); }
+.need b { font-weight:600; text-align:right; }
+.steps { padding-left:24px; }
+.steps li { padding:7px 0 7px 4px; }
+.steps li::marker { color:var(--dim); font-weight:600; }
+
+#say { flex:none; display:flex; align-items:flex-start; gap:10px; max-height:38dvh; margin:0 12px; padding:12px 8px 12px 16px; overflow-y:auto; border-radius:16px; background:var(--field); }
+#say p { flex:1; white-space:pre-wrap; overflow-wrap:anywhere; }
+#say button, #say a { flex:none; margin:-4px 0; padding:4px 8px; color:inherit; font-weight:600; text-decoration:none; }
+#say .x { color:var(--dim); }
+
+#shots { flex:none; display:flex; gap:10px; padding:10px 12px 0; overflow-x:auto; }
+#shots button { position:relative; flex:none; }
+#shots img { display:block; width:60px; height:60px; border-radius:12px; object-fit:cover; }
+#shots button::after { content:"✕"; position:absolute; top:3px; right:3px; width:22px; height:22px; border-radius:50%; background:#000b; font-size:12px; line-height:22px; text-align:center; }
+#pick { flex:none; display:grid; place-items:center; width:44px; height:48px; margin-right:-4px; border-radius:50%; color:var(--dim); cursor:pointer; }
+#pick:focus-within { outline:2px solid #5aa9ff; }
+#pick input { position:absolute; opacity:0; width:1px; height:1px; }
+#new { position:relative; flex:none; display:flex; align-items:flex-end; gap:8px; padding:10px 12px calc(12px + env(safe-area-inset-bottom)); }
+#text { flex:1; min-width:0; max-height:140px; padding:12px 18px; resize:none; border:1px solid var(--line); border-radius:24px; background:var(--field); field-sizing:content; }
+::placeholder { color:var(--dim); opacity:1; }
+#send { flex:none; width:48px; height:48px; border-radius:50%; background:var(--fg); color:var(--bg); font-size:22px; text-align:center; }
+#send:disabled { opacity:.35; cursor:default; }
+</style>
+</head>
+<body>
+<header><h1>Recepty</h1><p id="sum">Načítám…</p></header>
+<nav id="chips" aria-label="Zobrazení" hidden></nav>
+<main></main>
+<div id="say" role="status" hidden></div>
+<div id="shots" hidden></div>
+<form id="new">
+  <label id="pick"><input type="file" accept="image/*" multiple aria-label="Přidat fotku nebo screenshot receptu"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3.5L9 4.5h6L16.5 7H20a1 1 0 0 1 1 1v10.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.7"/></svg></label>
+  <textarea id="text" rows="1" maxlength="20000" placeholder="Přidej recept na…" aria-label="Napiš recept, odkaz nebo změnu" enterkeyhint="send"></textarea>
+  <button id="send" aria-label="Odeslat">↑</button>
+</form>
+<script src="/chat.js"></script>
+<script>
+const $ = s => document.querySelector(s), main = $('main'), chips = $('#chips'), say = $('#say'), text = $('#text');
+let data = {recipes: [], aisles: {}, order: [], have: {}}, loaded = false;
+// co bylo otevřené, aby to tak zůstalo i po zavření okna
+const kept = (() => { try { return JSON.parse(localStorage.getItem('where')) ?? {}; } catch { return {}; } })();
+let active = kept.active ?? 'all', open = kept.open ?? null;
+function keep() {
+  if (loaded) try { localStorage.setItem('where', JSON.stringify({active, open, from, top: main.scrollTop})); } catch {}
+}
+
+// h('div.row', děti…): prvek s třídami; řetězce se vkládají jako text
+function h(spec, ...kids) {
+  const [tag, ...cls] = spec.split('.'), el = document.createElement(tag);
+  el.className = cls.join(' ');
+  el.append(...kids.filter(k => k != null));
+  if (tag === 'button') el.type = 'button';
+  return el;
+}
+const tap = (el, action) => { el.onclick = action; return el; };
+const set = (el, attrs) => { for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; };
+const pick = (n, one, few, many) => n === 1 ? one : n > 1 && n < 5 ? few : many;
+const portions = n => n + ' ' + pick(n, 'porce', 'porce', 'porcí');
+
+// ---- množství
+const FORMS = {'lžíce': ['lžíce', 'lžíce', 'lžic', 'lžíce'], 'lžička': ['lžička', 'lžičky', 'lžiček', 'lžičky'], 'stroužek': ['stroužek', 'stroužky', 'stroužků', 'stroužku'], 'krajíc': ['krajíc', 'krajíce', 'krajíců', 'krajíce'], 'ks': ['ks', 'ks', 'ks', 'ks']};
+const PACK = {'drcená rajčata': [400, 'plechovka', 'plechovky', 'plechovek'], 'kokosové mléko': [400, 'plechovka', 'plechovky', 'plechovek']};
+const quarters = v => Math.round(v * 4) / 4;
+function num(v) {
+  v = quarters(v);
+  const whole = Math.floor(v), part = {0.25: '¼', 0.5: '½', 0.75: '¾'}[v - whole] ?? '';
+  return (whole || !part ? whole : '') + part;
+}
+function amount(v, unit) {
+  if (unit === 'g' || unit === 'ml') {
+    v = Math.round(v);
+    return v >= 1000 ? (v / 1000).toLocaleString('cs', {maximumFractionDigits: 2}) + (unit === 'g' ? ' kg' : ' l') : v + ' ' + unit;
+  }
+  if (unit === 'lžička' && v >= 3 && v % 3 === 0) { v /= 3; unit = 'lžíce'; }
+  v = quarters(v) || 0.25;
+  const f = FORMS[unit];
+  return num(v) + ' ' + (v % 1 ? f[3] : pick(v, f[0], f[1], f[2]));
+}
+const step = (s, n) => s.replace(/\{([\d.]+)(?: ([^\d{}]+))?\}/g, (_, v, unit) => FORMS[unit] || unit === 'g' || unit === 'ml' ? amount(v * n, unit) : num(v * n) + (unit ? ' ' + unit : ''));
+
+const chosen = () => data.recipes.filter(r => r.portions);
+const home = name => data.have[name] === true; // zaškrtnuté je jen to, co zaškrtneš
+
+// [[oddělení, [{name, amount}]]] pro vybraná jídla; co se kupuje na kusy, se zaokrouhlí nahoru
+function shopping() {
+  const total = {};
+  for (const r of chosen()) for (const i of r.ingredients) {
+    const t = total[i.name] ??= {};
+    if (!i.amount) continue;
+    const [v, unit] = i.unit === 'lžička' ? [i.amount / 3, 'lžíce'] : [i.amount, i.unit];
+    t[unit] = (t[unit] ?? 0) + v * r.portions;
+  }
+  const line = name => Object.entries(total[name]).map(([unit, v]) => {
+    if (unit === 'lžíce') return v < 1 ? amount(Math.round(v * 3), 'lžička') : amount(Math.ceil(v * 2 - 1e-9) / 2, unit);
+    if (unit === 'g' || unit === 'ml') {
+      const p = PACK[name], cans = p && Math.ceil(v / p[0] - 1e-9);
+      return amount(v, unit) + (p ? ` (${cans} ${pick(cans, p[1], p[2], p[3])})` : '');
+    }
+    return amount(Math.ceil(v - 1e-9), unit);
+  }).join(' + ');
+  return data.order.map(aisle => [aisle, Object.keys(data.aisles).filter(n => total[n] && data.aisles[n] === aisle).map(name => ({name, amount: line(name)}))]).filter(a => a[1].length);
+}
+
+// ---- kreslení
+const picture = r => r.photo ? Object.assign(h('img.photo'), {src: '/photos/' + r.photo.file, alt: '', loading: 'lazy'}) : null;
+function counter(r) {
+  const to = n => change([{op: 'portions', id: r.id, portions: n}]);
+  const more = set(tap(h('button', '+'), () => to(Math.min(50, r.portions + 1))), {'aria-label': 'Přidat porci: ' + r.title});
+  if (!r.portions) return h('div.count', more);
+  return h('div.count.on', set(tap(h('button', '−'), () => to(r.portions - 1)), {'aria-label': 'Ubrat porci: ' + r.title}), set(h('b', String(r.portions)), {'aria-label': portions(r.portions)}), more);
+}
+const facts = r => [r.minutes + ' min', r.protein ? r.protein + ' g bílkovin' : ''].filter(Boolean).join(' · ');
+const dish = r => h('div.card', tap(h('button.dish', picture(r), h('span', h('b', r.title), h('small', facts(r)))), () => show(r.id)), counter(r));
+const reset = () => tap(h('button', 'Vynulovat'), () => change([{op: 'clear'}], 'Porce i nákup jsou vynulované'));
+
+function recipeText(r) {
+  const n = r.portions || 1;
+  return `${r.title} (${portions(n)})\n\nIngredience:\n${r.ingredients.map(i => `- ${i.name}: ${i.amount ? amount(i.amount * n, i.unit) : 'podle chuti'}`).join('\n')}\n\nPostup:\n${r.steps.map((s, k) => k + 1 + '. ' + step(s, n)).join('\n')}`;
+}
+function detail(r) {
+  const n = r.portions || 1;
+  const credit = r.photo ? Object.assign(h('a', 'Foto: ' + (r.photo.credit || 'zdroj')), {href: r.photo.link, target: '_blank', rel: 'noopener'}) : null;
+  return [
+    tap(h('button.back', '‹ Zpět'), () => show(null)), ...(r.photo ? [picture(r)] : []),
+    h('div.head', h('div', h('h2', r.title), h('small', facts(r))), counter(r)),
+    h('h2', 'Ingredience na ' + (n === 1 ? '1 porci' : portions(n))),
+    h('ul.need', ...r.ingredients.map(i => h('li', h('span', i.name), h('b', i.amount ? amount(i.amount * n, i.unit) : 'podle chuti')))),
+    h('h2', 'Postup'), h('ol.steps', ...r.steps.map(s => h('li', step(s, n)))),
+    h('div.links', tap(h('button', 'Kopírovat'), () => copy(recipeText(r))), tap(h('button', 'Smazat recept'), async () => { open = null; await change([{op: 'delete', id: r.id}], 'Smazáno: ' + r.title); }), credit)];
+}
+function shop(list) {
+  if (!list.length) return [h('p.none', 'Nákup se složí sám, jakmile u jídel přidáš porce.')];
+  const items = list.flatMap(a => a[1]).filter(i => !home(i.name));
+  const go = tap(h('button.big', items.length ? `Poslat do úkolů (${items.length})` : 'Všechno máš doma'), () => toTasks(items));
+  go.disabled = !items.length;
+  return [go, h('div.links', tap(h('button', 'Kopírovat'), () => copy(list.map(([a, l]) => [a, l.filter(i => !home(i.name))]).filter(a => a[1].length).map(([a, l]) => a + '\n' + l.map(i => '- ' + i.name + (i.amount ? ': ' + i.amount : '')).join('\n')).join('\n\n'))), reset()),
+    ...list.flatMap(([aisle, l]) => [h('h2', aisle), ...l.map(i => h('div.row', set(tap(h('button.item', h('b', i.name), h('span', i.amount)), () => change([{op: 'have', name: i.name, have: !home(i.name)}])), {role: 'checkbox', 'aria-checked': home(i.name), 'aria-label': i.name + ', mám doma'})))])];
+}
+
+function draw() {
+  const plan = chosen(), total = plan.reduce((a, r) => a + r.portions, 0), list = shopping(), r = data.recipes.find(r => r.id === open);
+  $('#sum').textContent = total ? `${portions(total)}, ${plan.length} ${pick(plan.length, 'jídlo', 'jídla', 'jídel')}` : 'Přidej porce u jídel, která chceš vařit';
+  if (!plan.length && active === 'plan') active = 'all';
+  chips.hidden = !data.recipes.length;
+  const views = [['all', 'Vše', data.recipes.length], ['plan', 'Budu vařit', plan.length], ['shop', 'Nákup', list.reduce((a, [, l]) => a + l.filter(i => !home(i.name)).length, 0)]];
+  chips.replaceChildren(...views.map(([id, name, n]) => set(tap(h('button', name, h('span', String(n))), () => { active = id; show(null); main.scrollTop = 0; }), {'aria-pressed': !r && id === active})));
+  main.replaceChildren(...(r ? detail(r) : active === 'shop' ? shop(list)
+    : active === 'plan' ? [h('h2', 'Budu vařit', reset()), ...plan.map(dish)] : data.recipes.map(dish)));
+  if (loaded && !data.recipes.length) main.replaceChildren(h('p.none', 'Zatím tu není žádný recept. Napiš třeba „přidej svíčkovou“ nebo vlož odkaz.'));
+  text.placeholder = r ? 'Uprav recept…' : 'Přidej recept na…';
+}
+let from = kept.from ?? 0; // kde byl seznam, než se otevřel recept
+function show(id) {
+  if (id && !open) from = main.scrollTop;
+  const back = !id && open;
+  open = id;
+  draw();
+  main.scrollTop = back ? from : 0;
+}
+
+function tell(message, button) {
+  const close = set(tap(h('button.x', '✕'), () => say.hidden = true), {'aria-label': 'Zavřít'});
+  say.replaceChildren(h('p', message), ...(button ? [button] : []), close);
+  say.hidden = false;
+}
+const back = () => tap(h('button', 'Vrátit'), async () => { if (await post('/undo', {})) say.hidden = true; });
+async function copy(what) {
+  try { await navigator.clipboard.writeText(what); tell('Zkopírováno'); } catch { tell('Kopírování se nepovedlo.'); }
+}
+
+// Fotka k novému receptu se hledá na pozadí, proto se seznam za chvíli načte znovu.
+let later;
+const loadLater = () => { clearTimeout(later); if (data.recipes.some(r => !r.photo)) later = setTimeout(load, 8000); };
+
+async function post(path, body) {
+  try {
+    const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), keepalive: path !== '/chat'}); // doručí se, i když okno hned zavřeš; fotky v /chat jsou na to moc velké
+    if (!r.ok) throw new Error(r.status);
+    const out = await r.json();
+    data = out;
+    draw();
+    loadLater();
+    return out;
+  } catch {
+    tell('Appka neodpovídá. Zkontroluj připojení.');
+    return null;
+  }
+}
+async function change(changes, message) {
+  const out = await post('/change', {changes});
+  if (out && !out.ok) tell('Tohle se nepovedlo, recepty se mezitím změnily.');
+  else if (out && message) tell(message, back());
+  else if (out) say.hidden = true; // „Vrátit“ by už vracelo tuhle změnu
+}
+async function toTasks(items) {
+  const button = $('.big');
+  button.disabled = true;
+  button.textContent = 'Posílám…';
+  const out = await post('/shopping', {items});
+  if (!out) return draw();
+  const link = data.todo && Object.assign(h('a', 'Otevřít'), {href: data.todo});
+  if (out.ok) tell(`V Úkolech, ve skupině Nákup: ${items.length} ${pick(items.length, 'položka', 'položky', 'položek')}`, link);
+  else tell('Úkoly neodpovídají, nákup se neposlal celý. Zkus to znovu.');
+}
+
+let page; // verze stránky; když je na serveru novější, okno se načte znovu
+async function load() {
+  try {
+    const r = await fetch('/recipes.json');
+    if (!r.ok) throw new Error(r.status);
+    const fresh = await r.json(), same = JSON.stringify({...fresh, ok: 0, reply: 0, made: 0}) === JSON.stringify({...data, ok: 0, reply: 0, made: 0});
+    page ??= fresh.page;
+    if (fresh.page !== page && !shots.length && !chat.busy) { keep(); return location.reload(); }
+    data = fresh;
+    if (!loaded || !same) { const top = loaded ? main.scrollTop : kept.top ?? 0; loaded = true; draw(); main.scrollTop = top; }
+  } catch {
+    if (!loaded) $('#sum').textContent = 'Appka neodpovídá. Zkontroluj připojení.';
+  }
+}
+
+// ---- fotky receptu: zmenšené, aby se rychle odeslaly, ale text na nich šel přečíst
+const MAX = 4;
+let shots = [];
+async function shrink(file) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  try {
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight)), c = h('canvas');
+    c.width = Math.round(img.naturalWidth * k);
+    c.height = Math.round(img.naturalHeight * k);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; // průhledné PNG by v JPEG zčernalo
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.85);
+  } finally { URL.revokeObjectURL(url); }
+}
+function drawShots() {
+  $('#shots').hidden = !shots.length;
+  $('#shots').replaceChildren(...shots.map((src, i) => set(tap(h('button', Object.assign(h('img'), {src, alt: ''})), () => { shots.splice(i, 1); drawShots(); }), {'aria-label': `Odebrat fotku ${i + 1}`})));
+}
+async function addShots(files) {
+  for (const f of files) {
+    if (shots.length === MAX) { tell(`Najednou jdou poslat nejvýš ${MAX} fotky.`); break; }
+    try { shots.push(await shrink(f)); } catch { tell('Tenhle obrázek se nepovedlo otevřít.'); }
+  }
+  drawShots();
+}
+
+let known; // recepty před odesláním, aby se nový hned otevřel
+const chat = makeChat({
+  examples: ['přidej svíčkovou', 'co uvařit z brambor a vajec?', 'dej do guláše víc cibule'],
+  body: () => { known = new Set(data.recipes.map(r => r.id)); return {recipe: open}; },
+  photos(look) { // look: jen se dívá, jestli nějaké jsou
+    const taken = shots.map(s => s.split(',')[1]);
+    if (!look) { shots = []; drawShots(); }
+    return taken;
+  },
+  done(out) {
+    say.hidden = true;
+    data = out;
+    draw();
+    loadLater();
+    const added = out.ok && known ? data.recipes.filter(r => !known.has(r.id)) : [];
+    if (added.length === 1) show(added[0].id);
+  },
+  refresh: load,
+  undo: () => post('/undo', {}),
+});
+
+$('#pick input').onchange = e => { addShots([...e.target.files]); e.target.value = ''; };
+text.onpaste = e => { const f = [...e.clipboardData.files].filter(f => f.type.startsWith('image/')); if (f.length) { e.preventDefault(); addShots(f); } };
+document.onvisibilitychange = () => { if (document.hidden) keep(); else load(); };
+window.onpagehide = keep;
+setInterval(() => { if (!document.hidden) load(); }, 60_000);
+load();
+</script>
+</body>
+</html>

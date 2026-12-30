@@ -1,0 +1,6 @@
+__pycache__/
+# data and logins
+*.json
+*.part
+*.db*
+photos/
